@@ -1,0 +1,32 @@
+name: Android-as-a-Service-Pro
+on: 
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install Cloudflared
+        run: |
+          wget https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64.deb
+          sudo dpkg -i cloudflared-linux-amd64.deb
+
+      - name: Launch Android Container
+        run: |
+          docker run -d -p 6080:6080 --name android-container \
+          --device /dev/kvm \
+          -e TZ=Africa/Cairo \
+          budtmo/docker-android:emulator_11.0
+
+      - name: Create Cloudflare Tunnel
+        run: |
+          cloudflared tunnel --url http://localhost:6080 & 
+          sleep 15
+          # The link will appear in the step logs below
+
+      - name: Keep Alive
+        run: |
+          sleep 21600
